@@ -1,5 +1,8 @@
 {
   "rewrites": [
-    { "source": "/(.*)", "destination": "/app" }
+    { "source": "/", "destination": "/app" },
+    { "source": "/dashboard", "destination": "/app" },
+    { "source": "/api/(.*)", "destination": "/app" },
+    { "source": "/health", "destination": "/app" }
   ]
 }
