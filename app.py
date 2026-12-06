@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""IP logger — Flask + dashboard. Vercel-ready."""
+"""IP logger — Flask + dashboard. Vercel-ready (no public/)."""
 import json
 import re
 from datetime import datetime, timezone
@@ -10,7 +10,6 @@ from flask import Flask, request, redirect, jsonify, abort
 
 app = Flask(__name__)
 BASE_DIR = Path(__file__).parent
-PUBLIC_DIR = BASE_DIR / "public"
 
 REDIRECT_URL = "https://t.me/Grh_shr7"
 DASHBOARD_TOKEN = "nox_secret_2026"
@@ -84,8 +83,10 @@ def geo_lookup(ip: str) -> dict:
         pass
 
     try:
-        r = requests.get(f"http://ip-api.com/json/{ip}?fields=status,country,city,isp",
-                         timeout=TIMEOUT)
+        r = requests.get(
+            f"http://ip-api.com/json/{ip}?fields=status,country,city,isp",
+            timeout=TIMEOUT,
+        )
         if r.status_code == 200:
             j = r.json()
             if j.get("status") == "success":
@@ -131,10 +132,19 @@ def index():
     try:
         ip = get_client_ip()
 
-        if ip.startswith("127.") or ip == "::1" or ip == "::ffff:127." or ip == "unknown":
+        if (
+            ip.startswith("127.")
+            or ip == "::1"
+            or ip == "::ffff:127."
+            or ip == "unknown"
+        ):
             try:
-                ip = requests.get("https://api.ipify.org?format=json",
-                                  timeout=TIMEOUT).json().get("ip", ip)
+                ip = (
+                    requests.get("https://api.ipify.org?format=json",
+                                 timeout=TIMEOUT)
+                    .json()
+                    .get("ip", ip)
+                )
             except Exception:
                 pass
 
@@ -155,7 +165,10 @@ def index():
             "referer": request.headers.get("Referer", "")[:200],
         }
         record(entry)
-        print(f"[+] {ip} | {dev['os']}/{dev['browser']}/{dev['device_type']} | {geo.get('country')}/{geo.get('city')}")
+        print(
+            f"[+] {ip} | {dev['os']}/{dev['browser']}/{dev['device_type']} "
+            f"| {geo.get('country')}/{geo.get('city')}"
+        )
     except Exception as e:
         print(f"[!] index: {e}")
 
@@ -168,8 +181,10 @@ def dashboard():
         abort(403)
     trap = request.url_root.rstrip("/") + "/"
     try:
-        html = (PUBLIC_DIR / "index.html").read_text(encoding="utf-8")
-        html = html.replace("{{TRAP_URL}}", trap).replace("{{TOKEN}}", DASHBOARD_TOKEN)
+        html = (BASE_DIR / "index.html").read_text(encoding="utf-8")
+        html = html.replace("{{TRAP_URL}}", trap).replace(
+            "{{TOKEN}}", DASHBOARD_TOKEN
+        )
         return html
     except Exception as e:
         return f"dashboard error: {e}", 500
@@ -180,28 +195,41 @@ def api_visits():
     if request.args.get("token") != DASHBOARD_TOKEN:
         return jsonify({"error": "forbidden"}), 403
     visits = read_log()
-    return jsonify({
-        "count": len(visits),
-        "unique_ips": len({v.get("ip") for v in visits if v.get("ip")}),
-        "countries": len({v.get("country") for v in visits if v.get("country")}),
-        "mobile": sum(1 for v in visits if v.get("device_type") in ("mobile", "tablet")),
-        "visits": visits[-100:],
-    })
+    return jsonify(
+        {
+            "count": len(visits),
+            "unique_ips": len({v.get("ip") for v in visits if v.get("ip")}),
+            "countries": len(
+                {v.get("country") for v in visits if v.get("country")}
+            ),
+            "mobile": sum(
+                1
+                for v in visits
+                if v.get("device_type") in ("mobile", "tablet")
+            ),
+            "visits": visits[-100:],
+        }
+    )
 
 
 @app.route("/health")
 def health():
-    return jsonify({
-        "ok": True,
-        "log_file": str(LOG_FILE),
-        "trap_redirect": REDIRECT_URL,
-    })
+    return jsonify(
+        {
+            "ok": True,
+            "log_file": str(LOG_FILE),
+            "trap_redirect": REDIRECT_URL,
+        }
+    )
 
 
 if __name__ == "__main__":
     print("=" * 60)
     print(f"  رابط الفخ:     http://127.0.0.1:8080/")
-    print(f"  لوحة التحكم:   http://127.0.0.1:8080/dashboard?token={DASHBOARD_TOKEN}")
+    print(
+        f"  لوحة التحكم:   http://127.0.0.1:8080/dashboard"
+        f"?token={DASHBOARD_TOKEN}"
+    )
     print(f"  فحص الصحة:     http://127.0.0.1:8080/health")
     print(f"  السجل:         {LOG_FILE}")
     print("=" * 60)
